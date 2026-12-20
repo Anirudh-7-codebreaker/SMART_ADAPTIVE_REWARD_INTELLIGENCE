@@ -1,0 +1,6 @@
+{
+  "name": "Swiggy Foodfolio & ARI",
+  "description": "Serene editorial student foodfolio and deterministic Adaptive Reward Intelligence (ARI) console proving margin-first decisioning across four student archetypes and dual preset carts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
