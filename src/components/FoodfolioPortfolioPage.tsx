@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   ArrowUpRight,
   Award,
@@ -8,8 +8,10 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Plus,
   Shield,
   Sparkles,
+  Trash2,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -26,11 +28,10 @@ import type {
   PersonaProfile,
 } from '../types/domain';
 import { PersonaAvatar } from './PersonaAvatar';
+import { TasteDnaCard } from './TasteDnaCard';
 
 interface FoodfolioPortfolioPageProps {
   persona: PersonaProfile;
-  personas: PersonaProfile[];
-  onSelectPersona: (userId: string) => void;
   orders: OrderEvent[];
   memories: FoodMemory[];
   collections: Collection[];
@@ -41,6 +42,9 @@ interface FoodfolioPortfolioPageProps {
   onToggleDpdpConsent: (userId: string) => void;
   onToggleMemoryHidden: (memoryId: string) => void;
   onUpdateMemoryNote: (memoryId: string, note: string) => void;
+  onCreateCollection: (userId: string, title: string, subtitle: string) => void;
+  onAddCollectionItem: (collectionId: string, itemName: string) => void;
+  onDeleteCollection: (collectionId: string) => void;
   onOpenConsole: () => void;
 }
 
@@ -55,8 +59,6 @@ const BURST_VECTORS = [
 
 export function FoodfolioPortfolioPage({
   persona,
-  personas,
-  onSelectPersona,
   orders,
   memories,
   collections,
@@ -67,6 +69,9 @@ export function FoodfolioPortfolioPage({
   onToggleDpdpConsent,
   onToggleMemoryHidden,
   onUpdateMemoryNote,
+  onCreateCollection,
+  onAddCollectionItem,
+  onDeleteCollection,
   onOpenConsole,
 }: FoodfolioPortfolioPageProps) {
   const theme = getPersonaTheme(persona);
@@ -78,8 +83,32 @@ export function FoodfolioPortfolioPage({
   const [draftNote, setDraftNote] = useState('');
   const [showHiddenMemories, setShowHiddenMemories] = useState(false);
   const [expandedCollectionId, setExpandedCollectionId] = useState<string | null>(
-    collections[0]?.collectionId ?? null
+    () => collections.find((c) => c.userId === persona.userId)?.collectionId ?? null
   );
+  const [showNewCollection, setShowNewCollection] = useState(false);
+  const [newColTitle, setNewColTitle] = useState('');
+  const [newColSubtitle, setNewColSubtitle] = useState('');
+  const [newItemDraft, setNewItemDraft] = useState('');
+
+  const handleCreateColSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newColTitle.trim()) return;
+    onCreateCollection(
+      persona.userId,
+      newColTitle.trim(),
+      newColSubtitle.trim() || 'Personal saved list'
+    );
+    setNewColTitle('');
+    setNewColSubtitle('');
+    setShowNewCollection(false);
+  };
+
+  const handleAddItemSubmit = (e: FormEvent, collectionId: string) => {
+    e.preventDefault();
+    if (!newItemDraft.trim()) return;
+    onAddCollectionItem(collectionId, newItemDraft.trim());
+    setNewItemDraft('');
+  };
 
   // Fulfilled-only memory gating
   const userOrders = orders.filter((o) => o.userId === persona.userId);
@@ -124,47 +153,14 @@ export function FoodfolioPortfolioPage({
       key={persona.userId}
       className="animate-profile-reveal space-y-12"
     >
-      {/* Focused single-profile switcher strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[var(--p-hairline)]">
-        <div className="text-xs text-[#6B635B]">
-          Viewing as{' '}
+      {/* Clean quiet edition kicker (mode & profile switching live in DualModeStrip above) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[var(--p-hairline)] text-xs text-[#6B635B]">
+        <div>
           <span className="font-semibold text-[#1C1917]">{persona.displayName}</span>
           <span aria-hidden="true" className="mx-2">·</span>
           <span>{theme.moodName}</span>
         </div>
-
-        <div
-          role="tablist"
-          aria-label="Switch personal Foodfolio"
-          className="flex items-center gap-1 p-1 rounded-xl border border-[var(--p-hairline)] bg-[#FFFFFF] overflow-x-auto"
-        >
-          {personas.map((p) => {
-            const active = p.userId === persona.userId;
-            return (
-              <button
-                key={p.userId}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setSelectedStamp(null);
-                  setEditingMemoryId(null);
-                  onSelectPersona(p.userId);
-                }}
-                style={
-                  active
-                    ? { backgroundColor: theme.accentSoft, color: theme.accentText }
-                    : undefined
-                }
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
-                  active ? 'shadow-xs' : 'text-[#6B635B] hover:text-[#1C1917]'
-                }`}
-              >
-                {p.displayName.split(' ')[0]}
-              </button>
-            );
-          })}
-        </div>
+        <span>Foodfolio is the experience · ARI is the intelligence behind it</span>
       </div>
 
       {/* Section 1: First-Person Editorial Hero Split */}
@@ -296,13 +292,10 @@ export function FoodfolioPortfolioPage({
         </div>
       </section>
 
-      {/* Section 2: Personal Voice Cart Whisper Banner */}
-      <section
-        style={{ backgroundColor: theme.accentSoft }}
-        className="rounded-2xl border border-[var(--p-hairline)] p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6"
-      >
-        <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-xl overflow-hidden border border-[var(--p-hairline)] bg-[#FFFFFF] shrink-0 animate-soft-float">
+      {/* Section 2: Signature Dark ARI Reward Card (inspired by Slides 1 & 3) */}
+      <section className="rounded-2xl bg-[#1C1917] text-white p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex items-start gap-4 flex-1 min-w-0">
+          <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/15 bg-white/5 shrink-0 animate-soft-float">
             <img
               src={
                 decision.selectedAction === 'threshold_addon_nudge' ||
@@ -315,27 +308,54 @@ export function FoodfolioPortfolioPage({
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="space-y-1">
-            <p style={{ color: theme.accentText }} className="text-xs font-semibold">
-              {theme.cartBridgeHeading}
-              <span aria-hidden="true" className="mx-1.5 text-[#6B635B] font-normal">·</span>
-              <span className="font-mono tabular-nums text-[#6B635B] font-normal">
-                ₹{activeCartPreset.baseSubtotal} cart
+          <div className="space-y-2 flex-1 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <p className="font-semibold" style={{ color: '#FC8019' }}>
+                My Reward
+                <span aria-hidden="true" className="mx-1.5 text-white/40 font-normal">·</span>
+                <span className="font-normal text-white/70">{theme.cartBridgeHeading}</span>
+              </p>
+              <span className="font-mono text-[11px] text-[#86EFAC] tabular-nums">
+                Simulated
               </span>
-            </p>
-            <h2 className="font-display text-xl sm:text-2xl font-medium text-[#1C1917]">
-              {decision.selectedLabel}
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-medium text-white">
+              {decision.selectedAction === 'no_offer'
+                ? 'No Offer — Margin Protected'
+                : decision.selectedLabel}
             </h2>
-            <p className="text-sm text-[#6B635B] max-w-2xl">{decision.templateCopy}</p>
+            <p className="text-sm text-white/75 max-w-2xl">{decision.templateCopy}</p>
+            <div className="pt-1 max-w-md space-y-1">
+              <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+                <div
+                  style={{
+                    width: `${Math.min(100, Math.round((decision.cartTotal / decision.thresholdTarget) * 100))}%`,
+                    backgroundColor: decision.thresholdUnlocked ? '#22C55E' : '#FC8019',
+                  }}
+                  className="h-full rounded-full transition-all duration-300"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-white/65 tabular-nums">
+                <span className="font-mono">
+                  ₹{decision.cartTotal} / ₹{decision.thresholdTarget}
+                </span>
+                <span>
+                  {decision.selectedAction === 'no_offer'
+                    ? 'Budget preserved for persuadable orders'
+                    : decision.thresholdUnlocked
+                      ? 'Threshold unlocked'
+                      : `Add ₹${decision.amountToUnlock} on this cart`}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
         <button
           type="button"
           onClick={onOpenConsole}
-          style={{ color: theme.accentText }}
-          className="text-xs font-semibold underline underline-offset-4 hover:opacity-75 transition-opacity whitespace-nowrap shrink-0 self-start md:self-center"
+          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 self-start md:self-center"
         >
-          Open live cart view
+          Inspect in ARI Console
         </button>
       </section>
 
@@ -484,73 +504,78 @@ export function FoodfolioPortfolioPage({
 
       {/* Section 4: Taste Profile, Confidence Meters & DPDP Control */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-5 bg-[#FFFFFF] border border-[var(--p-hairline)] rounded-2xl p-6 sm:p-7 space-y-6">
-          <div className="space-y-1">
-            <p className="text-xs text-[#6B635B]">Model confidence</p>
-            <h2 className="font-display text-2xl font-medium text-[#1C1917]">
-              How well ARI knows {firstName}
-            </h2>
-          </div>
+        {/* Left column: Taste DNA Donut + Confidence & DPDP Control */}
+        <div className="lg:col-span-5 space-y-6">
+          <TasteDnaCard persona={persona} compact />
 
-          <div className="space-y-4">
-            {confidenceRows.map((row) => {
-              const pct = Math.round(row.value * 100);
-              return (
-                <div key={row.label} className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-3 text-xs">
-                    <span className="font-semibold text-[#1C1917]">{row.label}</span>
-                    <span className="text-[#6B635B] tabular-nums">
-                      {row.detail}
-                      <span aria-hidden="true" className="mx-1.5">·</span>
-                      <span className="font-mono font-semibold text-[#1C1917]">{pct}%</span>
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-[#F3EFE9] overflow-hidden">
-                    <div
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor:
-                          persona.dpdpConsent && pct >= 70 ? theme.accent : '#A8A29E',
-                      }}
-                      className="h-full rounded-full animate-bar-grow"
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="pt-5 border-t border-[var(--p-hairline)] flex items-start justify-between gap-4">
+          <div className="bg-[#FFFFFF] border border-[var(--p-hairline)] rounded-2xl p-6 space-y-5">
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-[#1C1917]">
-                DPDP Act 2023 profiling consent
-              </div>
-              <p className="text-xs leading-relaxed text-[#6B635B]">
-                {persona.dpdpConsent
-                  ? 'Active. Switch off anytime to pause personalization and revert to neutral cohort stamps.'
-                  : 'Paused. Rewards immediately fall back to non-personalized Foodfolio milestones.'}
-              </p>
+              <p className="text-xs text-[#6B635B]">Model confidence</p>
+              <h2 className="font-display text-xl font-medium text-[#1C1917]">
+                How well ARI knows {firstName}
+              </h2>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={persona.dpdpConsent}
-              onClick={() => onToggleDpdpConsent(persona.userId)}
-              style={{
-                backgroundColor: persona.dpdpConsent ? theme.accent : '#D6D3CD',
-              }}
-              className="relative w-11 h-6 rounded-full shrink-0 transition-colors duration-200 mt-0.5"
-            >
-              <span
-                className={`block w-4 h-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
-                  persona.dpdpConsent ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
-            </button>
+
+            <div className="space-y-4">
+              {confidenceRows.map((row) => {
+                const pct = Math.round(row.value * 100);
+                return (
+                  <div key={row.label} className="space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-3 text-xs">
+                      <span className="font-semibold text-[#1C1917]">{row.label}</span>
+                      <span className="text-[#6B635B] tabular-nums">
+                        {row.detail}
+                        <span aria-hidden="true" className="mx-1.5">·</span>
+                        <span className="font-mono font-semibold text-[#1C1917]">{pct}%</span>
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[#F3EFE9] overflow-hidden">
+                      <div
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor:
+                            persona.dpdpConsent && pct >= 70 ? theme.accent : '#A8A29E',
+                        }}
+                        className="h-full rounded-full animate-bar-grow"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-4 border-t border-[var(--p-hairline)] flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-xs font-semibold text-[#1C1917]">
+                  DPDP Act 2023 profiling consent
+                </div>
+                <p className="text-xs leading-relaxed text-[#6B635B]">
+                  {persona.dpdpConsent
+                    ? 'Active. Switch off anytime to pause personalization.'
+                    : 'Paused. Rewards revert to neutral cohort stamps.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={persona.dpdpConsent}
+                onClick={() => onToggleDpdpConsent(persona.userId)}
+                style={{
+                  backgroundColor: persona.dpdpConsent ? theme.accent : '#D6D3CD',
+                }}
+                className="relative w-11 h-6 rounded-full shrink-0 transition-colors duration-200 mt-0.5"
+              >
+                <span
+                  className={`block w-4 h-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                    persona.dpdpConsent ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Palate & Curated Collections */}
+        {/* Palate & Interactive Curated Collections */}
         <div className="lg:col-span-7 space-y-6">
           <div className="bg-[#FFFFFF] border border-[var(--p-hairline)] rounded-2xl p-6 sm:p-7 space-y-4">
             <div className="space-y-1">
@@ -560,7 +585,10 @@ export function FoodfolioPortfolioPage({
               </h3>
             </div>
             <div className="text-sm text-[#1C1917] leading-relaxed">
-              {persona.tasteTags.join('  ·  ')}
+              {(persona.preferences?.preferredCuisines?.length
+                ? persona.preferences.preferredCuisines
+                : persona.tasteTags
+              ).join('  ·  ')}
             </div>
             <div className="pt-3 border-t border-[var(--p-hairline)] text-xs text-[#6B635B]">
               Favorite kitchens:{' '}
@@ -571,40 +599,133 @@ export function FoodfolioPortfolioPage({
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="font-display text-xl font-medium text-[#1C1917]">
-                Curated collections
-              </h3>
-              <span className="text-xs text-[#6B635B]">{theme.collectionsSubtitle}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-xl font-medium text-[#1C1917]">
+                  Curated collections
+                </h3>
+                <span className="text-xs text-[#6B635B]">{theme.collectionsSubtitle}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewCollection((v) => !v)}
+                style={{ backgroundColor: theme.accentSoft, color: theme.accentText }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold hover:opacity-85 transition-opacity whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                {showNewCollection ? 'Close form' : 'New collection'}
+              </button>
             </div>
+
+            {showNewCollection && (
+              <form
+                onSubmit={handleCreateColSubmit}
+                className="animate-card-settle bg-[#FFFFFF] border border-[var(--p-hairline)] rounded-2xl p-5 space-y-3"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    value={newColTitle}
+                    onChange={(e) => setNewColTitle(e.target.value)}
+                    placeholder="Collection title (e.g., Rainy Day Cravings)"
+                    maxLength={48}
+                    required
+                    className="px-3 py-2 text-xs bg-[#FAF8F5] border border-[var(--p-hairline)] rounded-lg text-[#1C1917] focus:outline-none focus:border-[#FC8019]"
+                  />
+                  <input
+                    type="text"
+                    value={newColSubtitle}
+                    onChange={(e) => setNewColSubtitle(e.target.value)}
+                    placeholder="Short subtitle (optional)"
+                    maxLength={64}
+                    className="px-3 py-2 text-xs bg-[#FAF8F5] border border-[var(--p-hairline)] rounded-lg text-[#1C1917] focus:outline-none focus:border-[#FC8019]"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    style={{ backgroundColor: theme.accent }}
+                    className="px-4 py-1.5 rounded-lg text-xs font-semibold text-white hover:opacity-90"
+                  >
+                    Create list
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewCollection(false)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#6B635B] hover:text-[#1C1917]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {userCollections.map((col) => {
                 const isOpen = expandedCollectionId === col.collectionId;
                 return (
-                  <button
+                  <div
                     key={col.collectionId}
-                    type="button"
-                    onClick={() => setExpandedCollectionId(isOpen ? null : col.collectionId)}
-                    className="text-left bg-[#FFFFFF] border border-[var(--p-hairline)] rounded-2xl p-5 hover:-translate-y-0.5 transition-all space-y-3"
+                    className="bg-[#FFFFFF] border border-[var(--p-hairline)] rounded-2xl p-5 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-display text-lg font-medium text-[#1C1917]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedCollectionId(isOpen ? null : col.collectionId);
+                          setNewItemDraft('');
+                        }}
+                        className="text-left min-w-0 flex-1"
+                      >
+                        <h4 className="font-display text-lg font-medium text-[#1C1917] truncate">
                           {col.title}
                         </h4>
                         <p className="text-xs text-[#6B635B]">{col.subtitle}</p>
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Bookmark
+                          className="w-4 h-4"
+                          style={{ color: isOpen ? theme.accent : '#A8A29E' }}
+                          aria-hidden="true"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCollection(col.collectionId)}
+                          aria-label={`Delete collection ${col.title}`}
+                          className="p-1 text-[#6B635B] hover:text-[#B91C1C] transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
                       </div>
-                      <Bookmark
-                        className="w-4 h-4 shrink-0 mt-1"
-                        style={{ color: isOpen ? theme.accent : '#A8A29E' }}
-                        aria-hidden="true"
-                      />
                     </div>
                     <div className="pt-2 border-t border-[var(--p-hairline)] text-xs text-[#1C1917]">
-                      {col.itemNames.join(' · ')}
+                      {col.itemNames.length > 0
+                        ? col.itemNames.join(' · ')
+                        : 'No dishes bookmarked yet.'}
                     </div>
-                  </button>
+                    {isOpen && (
+                      <form
+                        onSubmit={(e) => handleAddItemSubmit(e, col.collectionId)}
+                        className="flex items-center gap-2 pt-1"
+                      >
+                        <input
+                          type="text"
+                          value={newItemDraft}
+                          onChange={(e) => setNewItemDraft(e.target.value)}
+                          placeholder="Add dish or café..."
+                          maxLength={48}
+                          className="flex-1 min-w-0 px-2.5 py-1.5 text-[11px] bg-[#FAF8F5] border border-[var(--p-hairline)] rounded-lg text-[#1C1917] focus:outline-none focus:border-[#FC8019]"
+                        />
+                        <button
+                          type="submit"
+                          style={{ backgroundColor: theme.accent }}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white shrink-0"
+                        >
+                          Save
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 );
               })}
             </div>

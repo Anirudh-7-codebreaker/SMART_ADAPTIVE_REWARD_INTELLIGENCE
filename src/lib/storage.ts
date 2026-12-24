@@ -51,9 +51,21 @@ export function loadDemoState(): PersistedDemoState {
     if (!parsed.personas || !Array.isArray(parsed.personas) || parsed.personas.length === 0) {
       return createInitialDemoState();
     }
+    const seedById = new Map(SEED_PERSONAS.map((p) => [p.userId, p]));
     const existingPersonaIds = new Set(parsed.personas.map((p) => p.userId));
+    const hydratedExisting = parsed.personas.map((p) => {
+      const seed = seedById.get(p.userId);
+      if (!seed) return p;
+      return {
+        ...p,
+        studentContext: p.studentContext ?? seed.studentContext,
+        tasteMix: p.tasteMix ?? structuredClone(seed.tasteMix),
+        mealTimeMix: p.mealTimeMix ?? structuredClone(seed.mealTimeMix),
+        preferences: p.preferences ?? structuredClone(seed.preferences),
+      };
+    });
     const mergedPersonas = [
-      ...parsed.personas,
+      ...hydratedExisting,
       ...structuredClone(SEED_PERSONAS).filter((p) => !existingPersonaIds.has(p.userId)),
     ];
     const existingOrderIds = new Set((parsed.orders ?? []).map((o) => o.orderId));

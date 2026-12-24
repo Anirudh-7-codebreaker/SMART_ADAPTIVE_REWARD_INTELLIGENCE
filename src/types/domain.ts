@@ -20,13 +20,154 @@ export type OrderStatus = 'PLACED' | 'FULFILLED' | 'CANCELLED' | 'REFUNDED';
 
 export type McpSimulationMode = 'normal' | 'rate_limited_429' | 'unauth_401';
 
-export type AppView = 'console' | 'portfolios' | 'companion' | 'audit';
+export type AppMode = 'foodfolio' | 'ari_console';
+
+export type AppView =
+  | 'home'
+  | 'likings'
+  | 'favorites'
+  | 'journey'
+  | 'badges'
+  | 'discover'
+  | 'rewards'
+  | 'profile';
+
+export type CatalogItemKind = 'Dish' | 'Restaurant';
+
+export interface AffinityItem {
+  id: string;
+  title: string;
+  subtitleLabel: string;
+  description: string;
+  affinityPct: number;
+  imageUrl: string;
+  source: 'user' | 'ari_inferred';
+  cuisineKey: string;
+}
+
+export interface CatalogItem {
+  id: string;
+  title: string;
+  kind: CatalogItemKind;
+  cuisine: string;
+  tagLabel: string;
+  description: string;
+  personalizationReason: string;
+  signalNote: string;
+  imageUrl: string;
+  priceInr?: number;
+  isEmergingCuisine?: boolean;
+}
+
+export type JourneyEventKind = 'order' | 'discovery' | 'favourite' | 'milestone' | 'collection';
+
+export interface JourneyEvent {
+  id: string;
+  userId: string;
+  kind: JourneyEventKind;
+  verbLabel: string;
+  title: string;
+  dateLabel: string;
+  note?: string;
+  imageUrl: string;
+  ariObservation?: string;
+}
+
+export type BadgeIconKind = 'biryani' | 'cafe' | 'street' | 'compass' | 'heart' | 'spark';
+
+export interface BadgeItem {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  condition: string;
+  progress: number;
+  target: number;
+  earned: boolean;
+  unlockedDate?: string;
+  icon: BadgeIconKind;
+  accentTint: string;
+  accentInk: string;
+}
+
+export type DemoRewardStatus = 'eligible' | 'unlocked' | 'saved' | 'redeemed' | 'expired' | 'none';
+
+export interface DemoRewardCard {
+  id: string;
+  userId: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  reason: string;
+  conditions: string;
+  status: DemoRewardStatus;
+  icon: 'coffee' | 'compass' | 'gift' | 'shield';
+  requiresCuisine?: string;
+}
+
+export interface RewardHistoryRecord {
+  id: string;
+  userId: string;
+  rewardId: string;
+  title: string;
+  status: 'Saved (Demo)' | 'Redeemed (Demo)';
+  timestampLabel: string;
+  note: string;
+}
+
+export interface AriActivityEvent {
+  id: string;
+  userId: string;
+  category: 'Profile' | 'Behaviour' | 'Discovery' | 'Reward' | 'Engagement';
+  title: string;
+  detail: string;
+  origin: 'user_input' | 'behaviour_signal' | 'ari_inference' | 'business_rule';
+  timestampLabel: string;
+}
+
+export interface AriGeneratedInsight {
+  headline: string;
+  message: string;
+  historySignals: string[];
+  suggestedNext: string;
+  rewardNote: string;
+  source: 'gemini' | 'local_fallback';
+  model?: string;
+  generatedAt: string;
+  errorMessage?: string;
+}
 
 export interface ConfidenceDimensions {
   taste: number;
   frequency: number;
   spend: number;
   overall: number;
+}
+
+export type SpiceLevel = 'Mild' | 'Medium' | 'Spicy';
+
+export interface FoodPreferences {
+  preferredCuisines: string[];
+  favouriteDishes: string[];
+  /** Strictly voluntary user-entered dietary notes; never inferred automatically. */
+  dietaryNotes: string[];
+  restaurantCategories: string[];
+  budgetMinInr?: number;
+  budgetMaxInr?: number;
+  spiceLevel: SpiceLevel;
+  discoveryInterests: string[];
+}
+
+export interface TasteMixSegment {
+  label: string;
+  pct: number;
+  color: string;
+}
+
+export interface MealTimeMix {
+  lunch: number;
+  snacks: number;
+  dinner: number;
 }
 
 export interface PersonaProfile {
@@ -37,6 +178,7 @@ export interface PersonaProfile {
   archetypeLabel: string;
   shortTag: string;
   campus: string;
+  studentContext?: string;
   bio: string;
   avatarUrl: string | null;
   monogram: string;
@@ -63,6 +205,9 @@ export interface PersonaProfile {
   milestoneTarget: number;
   couponUsagePct?: number;
   engagementLabel?: string;
+  tasteMix?: TasteMixSegment[];
+  mealTimeMix?: MealTimeMix;
+  preferences?: FoodPreferences;
 }
 
 export interface CartItem {

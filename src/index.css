@@ -5,18 +5,31 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #FAF8F5;
+  /* Foodfolio Warm Editorial Tokens */
+  --color-canvas: #FCF9F5;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #F3EFE9;
-  --color-hairline: #E7E2DA;
-  --color-ink: #1C1917;
-  --color-muted: #6B635B;
-  --color-accent: #FC8019;
-  --color-accent-hover: #E56E0C;
-  --color-accent-soft: #FFF1E5;
+  --color-surface-cream: #F6EFE6;
+  --color-surface-subtle: #F3ECE2;
+  --color-hairline: #EAE2D8;
+  --color-ink: #1F1915;
+  --color-muted: #6E6259;
+
+  /* Terracotta & Swiggy-Inspired Amber Accents */
+  --color-accent: #B44318;
+  --color-accent-hover: #963612;
+  --color-accent-bright: #FC8019;
+  --color-accent-soft: #FBF0E7;
+
+  /* ARI Intelligence Layer (Distinct Soft Lavender) */
+  --color-ari-surface: #F3EEFB;
+  --color-ari-surface-hover: #ECE4F9;
+  --color-ari-border: #E4DAF5;
+  --color-ari-ink: #5B3E96;
+
+  /* Semantic Status */
   --color-margin: #15803D;
   --color-margin-soft: #ECFDF3;
-  --color-simulated: #B45309;
+  --color-simulated: #9A5B0A;
   --color-simulated-soft: #FEF3C7;
   --color-blocked: #B91C1C;
   --color-blocked-soft: #FEF2F2;
@@ -40,7 +53,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-accent-bright);
     outline-offset: 2px;
   }
 }
@@ -49,11 +62,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile game-like motion keyframes (compositor-only: transform & opacity) */
+/* Tactile compositor-only motion keyframes */
 @keyframes cardSettle {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(10px) scale(0.988);
   }
   100% {
     opacity: 1;
@@ -64,11 +77,11 @@
 @keyframes stampPop {
   0% {
     opacity: 0;
-    transform: scale(0.72) rotate(-7deg);
+    transform: scale(0.76) rotate(-5deg);
   }
   65% {
     opacity: 1;
-    transform: scale(1.06) rotate(1.5deg);
+    transform: scale(1.05) rotate(1deg);
   }
   100% {
     opacity: 1;
@@ -78,12 +91,12 @@
 
 @keyframes unlockRing {
   0% {
-    opacity: 0.75;
-    transform: scale(0.82);
+    opacity: 0.72;
+    transform: scale(0.84);
   }
   100% {
     opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1.42);
   }
 }
 
@@ -107,19 +120,10 @@
   }
 }
 
-@keyframes softFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
 @keyframes profileReveal {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.99);
+    transform: translateY(12px) scale(0.992);
   }
   100% {
     opacity: 1;
@@ -127,42 +131,33 @@
   }
 }
 
-@keyframes gentleDrift {
+@keyframes softFloat {
   0%, 100% {
-    transform: translateY(0px) rotate(0deg);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-6px) rotate(1.2deg);
-  }
-}
-
-@keyframes shimmerSweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(220%);
+    transform: translateY(-3px);
   }
 }
 
 .animate-card-settle {
-  animation: cardSettle 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardSettle 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-profile-reveal {
-  animation: profileReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: profileReveal 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-stamp-pop {
-  animation: stampPop 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: stampPop 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .animate-unlock-ring {
-  animation: unlockRing 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: unlockRing 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-burst-dot {
-  animation: burstDot 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: burstDot 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-bar-grow {
@@ -174,14 +169,6 @@
   animation: softFloat 3.4s ease-in-out infinite;
 }
 
-.animate-gentle-drift {
-  animation: gentleDrift 5.5s ease-in-out infinite;
-}
-
-.animate-shimmer-sweep {
-  animation: shimmerSweep 1.15s cubic-bezier(0.16, 1, 0.3, 1) 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-card-settle,
   .animate-profile-reveal,
@@ -189,9 +176,7 @@
   .animate-unlock-ring,
   .animate-burst-dot,
   .animate-bar-grow,
-  .animate-soft-float,
-  .animate-gentle-drift,
-  .animate-shimmer-sweep {
+  .animate-soft-float {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
@@ -199,6 +184,5 @@
 }
 
 .persona-shell {
-  transition: background-color 360ms ease, border-color 360ms ease, color 220ms ease;
+  transition: background-color 320ms ease, border-color 320ms ease, color 200ms ease;
 }
-

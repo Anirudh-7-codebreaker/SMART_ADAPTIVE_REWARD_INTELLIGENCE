@@ -343,6 +343,161 @@ async function createServer() {
     }
   });
 
+  // History-grounded ARI insight endpoint (uses gemini-helium via Interactions API, store: false)
+  app.post('/api/ari/insight', async (req: Request, res: Response) => {
+    const body = req.body ?? {};
+    const firstName = typeof body.firstName === 'string' ? body.firstName.slice(0, 60) : 'Friend';
+    const displayName =
+      typeof body.displayName === 'string' ? body.displayName.slice(0, 80) : firstName;
+    const archetypeLabel =
+      typeof body.archetypeLabel === 'string' ? body.archetypeLabel.slice(0, 120) : 'Foodfolio member';
+    const recencyDays = typeof body.recencyDays === 'number' ? body.recencyDays : 0;
+    const frequency28d = typeof body.frequency28d === 'number' ? body.frequency28d : 0;
+    const personalAov = typeof body.personalAov === 'number' ? body.personalAov : 0;
+    const orderCountTotal = typeof body.orderCountTotal === 'number' ? body.orderCountTotal : 0;
+    const spiceLevel = typeof body.spiceLevel === 'string' ? body.spiceLevel.slice(0, 30) : 'Medium';
+    const favouriteFlavour =
+      typeof body.favouriteFlavour === 'string' ? body.favouriteFlavour.slice(0, 60) : '';
+    const typicalBudgetRange =
+      typeof body.typicalBudgetRange === 'string' ? body.typicalBudgetRange.slice(0, 40) : '';
+
+    const toStringArray = (val: unknown, limit = 6) =>
+      Array.isArray(val)
+        ? val
+            .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+            .map((s) => s.trim().slice(0, 90))
+            .slice(0, limit)
+        : [];
+
+    const topAffinities = toStringArray(body.topAffinities, 4);
+    const favoriteTitles = toStringArray(body.favoriteTitles, 6);
+    const recentJourney = toStringArray(body.recentJourney, 5);
+    const earnedBadges = toStringArray(body.earnedBadges, 6);
+    const inProgressBadges = toStringArray(body.inProgressBadges, 4);
+    const discoverOptions = toStringArray(body.discoverOptions, 4);
+    const dietaryNotes = toStringArray(body.dietaryNotes, 4);
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        ok: false,
+        code: 'GEMINI_KEY_MISSING',
+        error: 'GEMINI_API_KEY is not configured on the server.',
+      });
+      return;
+    }
+
+    const insightModel = 'gemini-helium';
+    try {
+      const interaction = await ai.interactions.create({
+        model: insightModel,
+        store: false,
+        system_instruction:
+          'You are ARI (Adaptive Reward Intelligence), the calm, thoughtful intelligence layer inside Foodfolio. ' +
+          'Generate a concise, warm, deeply personalized reflection grounded strictly in the provided user history. ' +
+          'Rules: (1) Reference 1-2 concrete items from favoriteTitles, topAffinities, recentJourney, or recencyDays/frequency28d naturally. ' +
+          '(2) Never invent dishes, restaurants, coupon codes, discounts, percentages, prices, or dietary restrictions not present in the input. ' +
+          '(3) Keep headline to 3-5 warm editorial words (e.g. "A little more you."). ' +
+          '(4) Keep message to 1-2 natural sentences (max 42 words). ' +
+          '(5) historySignals must be 2-3 short grounded phrases naming the exact user-history evidence you used. ' +
+          '(6) suggestedNext must be 1 calm exploration sentence mentioning a dish from discoverOptions or an in-progress badge if present. ' +
+          '(7) rewardNote must be 1 short honest sentence noting this is an illustrative demo experience (never a live Swiggy coupon).',
+        input: JSON.stringify({
+          firstName,
+          displayName,
+          archetypeLabel,
+          recencyDays,
+          frequency28d,
+          personalAovInr: personalAov,
+          orderCountTotal,
+          spiceLevel,
+          favouriteFlavour,
+          typicalBudgetRange,
+          topAffinities,
+          favoriteTitles,
+          recentJourney,
+          earnedBadges,
+          inProgressBadges,
+          discoverOptions,
+          voluntaryDietaryNotes: dietaryNotes,
+        }),
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              headline: { type: 'string' },
+              message: { type: 'string' },
+              historySignals: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+              suggestedNext: { type: 'string' },
+              rewardNote: { type: 'string' },
+            },
+            required: ['headline', 'message', 'historySignals', 'suggestedNext', 'rewardNote'],
+          },
+        },
+        generation_config: {
+          thinking_level: 'minimal',
+        },
+      });
+
+      const rawText = interaction.output_text?.trim();
+      if (!rawText) {
+        res.status(502).json({
+          ok: false,
+          code: 'EMPTY_MODEL_OUTPUT',
+          error: 'ARI returned an empty response. Please try again.',
+        });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as Record<string, unknown>;
+      const headline =
+        typeof parsed.headline === 'string' && parsed.headline.trim()
+          ? parsed.headline.trim()
+          : 'A little more you.';
+      const message = typeof parsed.message === 'string' ? parsed.message.trim() : '';
+      const historySignals = toStringArray(parsed.historySignals, 4);
+      const suggestedNext =
+        typeof parsed.suggestedNext === 'string' ? parsed.suggestedNext.trim() : '';
+      const rewardNote =
+        typeof parsed.rewardNote === 'string'
+          ? parsed.rewardNote.trim()
+          : 'Illustrative demo insight only — no live Swiggy coupon is connected.';
+
+      if (!message) {
+        res.status(502).json({
+          ok: false,
+          code: 'INVALID_MODEL_OUTPUT',
+          error: 'ARI response was missing summary text.',
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        headline,
+        message,
+        historySignals,
+        suggestedNext,
+        rewardNote,
+        source: 'gemini',
+        model: insightModel,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : 'Upstream Gemini call failed.';
+      res.status(502).json({
+        ok: false,
+        code: 'GEMINI_UPSTREAM_ERROR',
+        error: detail,
+      });
+    }
+  });
+
   // Hard-gated order placement route mirroring Swiggy MCP safety requirement
   app.post('/api/orders/confirm', (req: Request, res: Response) => {
     const confirmRealOrder = req.body?.confirmRealOrder === true;

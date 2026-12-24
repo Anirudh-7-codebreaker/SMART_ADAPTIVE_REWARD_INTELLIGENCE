@@ -3,10 +3,11 @@ import type { PersonaProfile } from '../types/domain';
 
 interface PersonaAvatarProps {
   persona: PersonaProfile;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
-const SIZE_CLASSES: Record<'sm' | 'md' | 'lg', string> = {
+const SIZE_CLASSES: Record<'xs' | 'sm' | 'md' | 'lg', string> = {
+  xs: 'w-6 h-6 text-[10px]',
   sm: 'w-9 h-9 text-xs',
   md: 'w-12 h-12 text-sm',
   lg: 'w-20 h-20 text-2xl',
